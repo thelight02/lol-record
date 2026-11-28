@@ -1,5 +1,10 @@
 # 更新记录
 
+## [v0.5.5](https://github.com/thelight02/lol-record/releases/tag/v0.5.5)
+
+- 新增「关于」，可在软件内离线阅读本版[使用说明](README.md)，其中重点提示：从查看对局到导出完成，英雄联盟客户端必须保持登录录像所属账号。
+- 页脚改用低调的版本号和 GitHub 图标，保留新版本红点及最新发布页入口。
+
 ## [v0.5.4](https://github.com/thelight02/lol-record/releases/tag/v0.5.4)
 
 - 窗口底部显示当前版本和 GitHub 项目主页链接。有新正式版时，版本号右上角显示红点；点击版本号即可在默认浏览器中打开最新 Release。

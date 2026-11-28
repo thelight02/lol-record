@@ -10,7 +10,7 @@ const expanded = new Set();
 
 function lock(value) {
   busy = value;
-  document.querySelectorAll('main button, #sessions').forEach(el => { el.disabled = value; });
+  document.querySelectorAll('.toolbar button, .list button, #sessions').forEach(el => { el.disabled = value; });
   if (!value && pendingRefresh) { pendingRefresh = false; void load(); }
 }
 function cell(tr, text, cls = '') {
@@ -131,6 +131,24 @@ async function initVersion() {
   void check();
   setInterval(check, 6 * 60 * 60 * 1000);
 }
+
+$('#show-about').onclick = async () => {
+  const content = $('#about-readme');
+  $('#about-dialog').showModal();
+  content.scrollTop = 0;
+  if (content.childElementCount) return;
+  try {
+    // This HTML is generated from the bundled README, never from a network response.
+    const template = document.createElement('template');
+    template.innerHTML = await invoke('about_readme');
+    for (const link of template.content.querySelectorAll('a')) {
+      if (link.href === $('#project').href || link.href === $('#version').href) {
+        link.target = '_blank'; link.rel = 'noopener noreferrer';
+      } else { link.replaceWith(...link.childNodes); }
+    }
+    content.replaceChildren(template.content);
+  } catch { content.textContent = '无法读取内置使用说明，请关闭后重试。'; }
+};
 
 choose.onclick = () => load(true);
 refresh.onclick = () => load();

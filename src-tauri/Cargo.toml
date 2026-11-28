@@ -1,6 +1,6 @@
 [package]
 name = "lol-record"
-version = "0.5.4"
+version = "0.5.5"
 description = "英雄时刻 · 对局集锦"
 edition = "2021"
 
@@ -8,6 +8,7 @@ edition = "2021"
 name = "lol_record_lib"
 
 [build-dependencies]
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
 tauri-build = { version = "2", features = [] }
 
 [dependencies]

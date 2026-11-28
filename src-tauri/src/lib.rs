@@ -337,6 +337,11 @@ async fn manage_highlight(
     .map_err(|e| e.to_string())?
 }
 
+#[tauri::command]
+fn about_readme() -> &'static str {
+    include_str!(concat!(env!("OUT_DIR"), "/readme.html"))
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
@@ -347,7 +352,8 @@ pub fn run() {
             list_recordings,
             export_highlight,
             manage_highlight,
-            update::available_update
+            update::available_update,
+            about_readme
         ])
         .run(tauri::generate_context!())
         .expect("启动失败");

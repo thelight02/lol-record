@@ -27,10 +27,24 @@ small { display: block; font-size: 11px; }
 #empty { padding: 38px 0; text-align: center; color: #626e75; }
 #notice, #status { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
 #notice { color: #775322; } #status { flex: 1; min-width: 0; min-height: 1.5em; user-select: text; }
-footer { display: flex; align-items: baseline; gap: 12px; }
-.about { font-size: 13px; color: #626e75; white-space: nowrap; }
-.about a { color: #08675b; }
-#version { position: relative; margin-right: 3px; }
-#version.has-update::after { content: ''; position: absolute; top: -2px; right: -5px; width: 7px; height: 7px; border-radius: 50%; background: #cc2936; }
+footer { display: flex; align-items: center; gap: 12px; }
+.footer-links { display: flex; align-items: center; gap: 3px; color: #657078; font-size: 12px; white-space: nowrap; }
+.footer-links :is(a, button) { display: inline-flex; align-items: center; justify-content: center; min-height: 24px; min-width: 24px; padding: 0 4px; font: inherit; color: inherit; background: none; border: 0; border-radius: 4px; text-decoration: none; }
+.footer-links :is(a, button):is(:hover, :focus-visible) { color: #08675b; background: #edf2f1; }
+#version { position: relative; }
+#version.has-update::after { content: ''; position: absolute; top: 2px; right: 0; width: 6px; height: 6px; border-radius: 50%; background: #cc2936; }
+#about-dialog { width: min(620px, calc(100vw - 40px)); max-height: 85vh; padding: 0; color: inherit; border: 1px solid #c4cdd0; border-radius: 8px; }
+#about-dialog[open] { display: flex; flex-direction: column; }
+#about-dialog::backdrop { background: rgb(32 42 48 / 30%); }
+.dialog-heading { display: flex; align-items: center; justify-content: space-between; padding: 10px 18px; border-bottom: 1px solid #d7dddf; }
+.dialog-heading h2, #about-readme h2 { font-size: 16px; }
+.dialog-heading h2 { margin: 0; }
+#about-readme { overflow: auto; padding: 16px 20px; line-height: 1.65; overflow-wrap: anywhere; }
+#about-readme h1 { font-size: 20px; }
+#about-readme blockquote { margin: 1em 0; padding: 8px 12px; background: #edf5f3; border-left: 3px solid #087565; }
+#about-readme blockquote p { margin: 0; }
+#about-readme ol { padding-left: 1.7em; }
+#about-readme li + li { margin-top: .4em; }
+#about-readme a { color: #08675b; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 [hidden] { display: none !important; }
