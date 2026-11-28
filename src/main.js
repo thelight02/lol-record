@@ -37,7 +37,7 @@ function draw(next) {
 }
 function drawRows() {
   body.replaceChildren(); table.hidden = !view.rows.length; empty.hidden = !!view.rows.length;
-  empty.textContent = !view.folder ? '首次使用，请选择英雄时刻录像文件夹。' : !view.account ? '登录英雄联盟客户端后才能查看对局。' : '所选目录中没有该登录账号的录像。请选择英雄时刻根目录或该账号的 record 文件夹。';
+  empty.textContent = !view.folder ? '首次使用，请选择与英雄时刻设置中「存储管理 → 存储路径」相同的文件夹。' : !view.account ? '登录英雄联盟客户端后才能查看对局。' : '所选目录中没有该登录账号的录像。请核对英雄时刻的存储路径，并确认已录好完整对局。';
   for (const row of view.rows) {
     const tr = body.insertRow(), first = cell(tr, date.format(row.start));
     const name = document.createElement('small'); name.textContent = row.name; first.append(name);
@@ -116,10 +116,27 @@ async function checkSessions() {
     if (busy) pendingRefresh = true; else await load(false,preferred);
   } finally { checking = false; }
 }
+async function initVersion() {
+  const link = $('#version');
+  const current = await window.__TAURI__.app.getVersion().catch(() => null);
+  link.textContent = current ? `v${current}` : '版本未知';
+  const check = async () => {
+    try {
+      const latest = await invoke('available_update');
+      link.classList.toggle('has-update', Boolean(latest));
+      link.title = latest ? `有新版本 v${latest}，点击查看最新发布版` : '查看最新发布版';
+      link.setAttribute('aria-label', `${link.textContent}，${link.title}`);
+    } catch { /* Offline or rate limited: keep the last known state and the link usable. */ }
+  };
+  void check();
+  setInterval(check, 6 * 60 * 60 * 1000);
+}
+
 choose.onclick = () => load(true);
 refresh.onclick = () => load();
 sessions.onchange = () => load(false,sessions.value);
 window.addEventListener('focus', checkSessions);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) void checkSessions(); });
 setInterval(checkSessions, 5000);
+void initVersion();
 load();

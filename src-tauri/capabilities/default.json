@@ -3,5 +3,14 @@
   "identifier": "default",
   "description": "对局列表主窗口",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": [
+    "core:default",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        { "url": "https://github.com/thelight02/lol-record" },
+        { "url": "https://github.com/thelight02/lol-record/releases/latest" }
+      ]
+    }
+  ]
 }

@@ -1,5 +1,10 @@
 # 更新记录
 
+## [v0.5.4](https://github.com/thelight02/lol-record/releases/tag/v0.5.4)
+
+- 窗口底部显示当前版本和 GitHub 项目主页链接。有新正式版时，版本号右上角显示红点；点击版本号即可在默认浏览器中打开最新 Release。
+- 下载页同时提供免安装版和安装版；[使用说明](README.md) 新增英雄时刻存储路径指引和管理员权限说明。
+
 ## [v0.5.3](https://github.com/thelight02/lol-record/releases/tag/v0.5.3)
 
 本次将本地 v0.5.x 的重构发布到 GitHub。[与上一个公开版本 v0.4.1 对比](https://github.com/thelight02/lol-record/compare/v0.4.1...v0.5.3)：
@@ -9,4 +14,4 @@
 - **补查较早对局**：战绩列表重复返回最近 20 场时，可按英雄时刻留下的对局 ID 查询。无法核实归属或事件时间时不会生成集锦。
 - **管理导出文件**：可打开视频、打开所在目录或确认删除该份集锦，原录像保持不变。
 
-安装与目录迁移说明见 [README](README.md#安装与升级)。
+此版本的安装与目录迁移说明见 [v0.5.3 使用说明](https://github.com/thelight02/lol-record/blob/v0.5.3/README.md#安装与升级)。

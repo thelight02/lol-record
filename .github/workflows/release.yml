@@ -24,8 +24,13 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: 'lol-record ${{ github.ref_name }}'
+          uploadPlainBinary: true
+          releaseAssetNamePattern: '[mainBinaryName]_[version]_[arch][setup][ext]'
           releaseBody: |
-            在下方 Assets 中下载 Windows x64 安装包（`*-setup.exe`）。
+            在下方 **Assets** 中选择 Windows x64 版本：
+            - **免安装版**（`*_x64.exe`）：下载后直接运行，需要系统已有 WebView2 运行时和 Windows 媒体组件。
+            - **安装版**（`*_x64-setup.exe`）：下载后运行安装向导。
+
             [使用说明](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/README.md) · [更新记录](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/CHANGELOG.md)
           releaseDraft: false
           prerelease: false

@@ -3,6 +3,7 @@ mod export;
 mod lcu;
 mod library;
 mod outputs;
+mod update;
 
 use account::Account;
 use lcu::Lcu;
@@ -338,13 +339,15 @@ async fn manage_highlight(
 
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
         .manage(LibraryState::default())
         .invoke_handler(tauri::generate_handler![
             choose_folder,
             logged_accounts,
             list_recordings,
             export_highlight,
-            manage_highlight
+            manage_highlight,
+            update::available_update
         ])
         .run(tauri::generate_context!())
         .expect("启动失败");

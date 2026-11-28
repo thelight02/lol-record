@@ -26,6 +26,11 @@ small { display: block; font-size: 11px; }
 .win { color: #08675b; } .loss { color: #985244; }
 #empty { padding: 38px 0; text-align: center; color: #626e75; }
 #notice, #status { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
-#notice { color: #775322; } #status { min-height: 1.5em; user-select: text; }
+#notice { color: #775322; } #status { flex: 1; min-width: 0; min-height: 1.5em; user-select: text; }
+footer { display: flex; align-items: baseline; gap: 12px; }
+.about { font-size: 13px; color: #626e75; white-space: nowrap; }
+.about a { color: #08675b; }
+#version { position: relative; margin-right: 3px; }
+#version.has-update::after { content: ''; position: absolute; top: -2px; right: -5px; width: 7px; height: 7px; border-radius: 50%; background: #cc2936; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 [hidden] { display: none !important; }
