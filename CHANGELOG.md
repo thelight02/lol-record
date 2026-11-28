@@ -1,5 +1,9 @@
 # 更新记录
 
+## [v0.5.7](https://github.com/thelight02/lol-record/releases/tag/v0.5.7)
+
+- 更新 [README](README.md) 和软件「关于」中的使用说明，细化开启全场录制、选择录像目录、导出和查看集锦的步骤，并补充常见问题。本次不改变软件功能。
+
 ## [v0.5.6](https://github.com/thelight02/lol-record/releases/tag/v0.5.6)
 
 - 首次启动时自动打开「关于」，显示登录要求和录像文件夹设置步骤。说明成功显示后，下次启动不再自动弹出。
