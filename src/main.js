@@ -132,23 +132,38 @@ async function initVersion() {
   setInterval(check, 6 * 60 * 60 * 1000);
 }
 
-$('#show-about').onclick = async () => {
-  const content = $('#about-readme');
-  $('#about-dialog').showModal();
+const aboutSeenKey = 'lol-record:about-seen';
+async function showAbout() {
+  const dialog = $('#about-dialog'), content = $('#about-readme');
+  if (dialog.open) return;
+  dialog.showModal();
   content.scrollTop = 0;
-  if (content.childElementCount) return;
+  if (!content.childElementCount) {
+    try {
+      // This HTML is generated from the bundled README, never from a network response.
+      const template = document.createElement('template');
+      template.innerHTML = await invoke('about_readme');
+      for (const link of template.content.querySelectorAll('a')) {
+        if (link.href === $('#project').href || link.href === $('#version').href) {
+          link.target = '_blank'; link.rel = 'noopener noreferrer';
+        } else { link.replaceWith(...link.childNodes); }
+      }
+      content.replaceChildren(template.content);
+    } catch { content.textContent = '无法读取内置使用说明，请关闭后重试。'; return; }
+  }
+  // A failed read or a dialog closed before the instructions arrived is not a visit.
+  if (dialog.open) {
+    try { localStorage.setItem(aboutSeenKey, '1'); } catch { /* Storage is optional for manual access. */ }
+  }
+}
+
+function showAboutOnFirstVisit() {
   try {
-    // This HTML is generated from the bundled README, never from a network response.
-    const template = document.createElement('template');
-    template.innerHTML = await invoke('about_readme');
-    for (const link of template.content.querySelectorAll('a')) {
-      if (link.href === $('#project').href || link.href === $('#version').href) {
-        link.target = '_blank'; link.rel = 'noopener noreferrer';
-      } else { link.replaceWith(...link.childNodes); }
-    }
-    content.replaceChildren(template.content);
-  } catch { content.textContent = '无法读取内置使用说明，请关闭后重试。'; }
-};
+    if (localStorage.getItem(aboutSeenKey) !== '1') void showAbout();
+  } catch { /* Without persistent storage, leave the dialog available from the footer. */ }
+}
+
+$('#show-about').onclick = showAbout;
 
 choose.onclick = () => load(true);
 refresh.onclick = () => load();
@@ -156,5 +171,6 @@ sessions.onchange = () => load(false,sessions.value);
 window.addEventListener('focus', checkSessions);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) void checkSessions(); });
 setInterval(checkSessions, 5000);
+showAboutOnFirstVisit();
 void initVersion();
 load();
