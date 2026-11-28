@@ -28,10 +28,12 @@ small { display: block; font-size: 11px; }
 #notice, #status { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
 #notice { color: #775322; } #status { flex: 1; min-width: 0; min-height: 1.5em; user-select: text; }
 footer { display: flex; align-items: center; gap: 12px; }
-.footer-links { display: flex; align-items: center; gap: 3px; color: #657078; font-size: 12px; white-space: nowrap; }
-.footer-links :is(a, button) { display: inline-flex; align-items: center; justify-content: center; min-height: 24px; min-width: 24px; padding: 0 4px; font: inherit; color: inherit; background: none; border: 0; border-radius: 4px; text-decoration: none; }
+.footer-links { display: flex; align-items: center; gap: 3px; color: #657078; font-size: 12px; line-height: 1; white-space: nowrap; }
+.footer-links :is(a, button) { display: inline-flex; align-items: center; justify-content: center; height: 24px; min-width: 24px; padding: 0 4px; font: inherit; color: inherit; background: none; border: 0; border-radius: 4px; text-decoration: none; }
+.footer-links svg { display: block; width: 14px; height: 14px; flex: none; }
 .footer-links :is(a, button):is(:hover, :focus-visible) { color: #08675b; background: #edf2f1; }
 #version { position: relative; }
+#version-label { text-box: trim-both cap alphabetic; }
 #version.has-update::after { content: ''; position: absolute; top: 2px; right: 0; width: 6px; height: 6px; border-radius: 50%; background: #cc2936; }
 #about-dialog { width: min(620px, calc(100vw - 40px)); max-height: 85vh; padding: 0; color: inherit; border: 1px solid #c4cdd0; border-radius: 8px; }
 #about-dialog[open] { display: flex; flex-direction: column; }

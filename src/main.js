@@ -119,7 +119,7 @@ async function checkSessions() {
 async function initVersion() {
   const link = $('#version');
   const current = await window.__TAURI__.app.getVersion().catch(() => null);
-  link.textContent = current ? `v${current}` : '版本未知';
+  $('#version-label').textContent = current ? `v${current}` : '版本未知';
   const check = async () => {
     try {
       const latest = await invoke('available_update');
