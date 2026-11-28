@@ -24,6 +24,8 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: 'lol-record ${{ github.ref_name }}'
-          releaseBody: '自动编译发布的 League of Legends 对局录像分析系统安装包。'
+          releaseBody: |
+            在下方 Assets 中下载 Windows x64 安装包（`*-setup.exe`）。
+            [使用说明](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/README.md) · [更新记录](https://github.com/${{ github.repository }}/blob/${{ github.ref_name }}/CHANGELOG.md)
           releaseDraft: false
           prerelease: false

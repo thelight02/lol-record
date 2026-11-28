@@ -1,41 +1,13 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "lol-record",
-  "version": "0.4.1",
+  "version": "0.5.3",
   "identifier": "com.light.lol-record",
-  "build": {
-    "frontendDist": "../src"
-  },
+  "build": { "frontendDist": "../src" },
   "app": {
     "withGlobalTauri": true,
-    "windows": [
-      {
-        "title": "LoL Record - 英雄联盟对局录像分析",
-        "width": 600,
-        "height": 520,
-        "resizable": false,
-        "maximizable": false,
-        "skipTaskbar": false,
-        "visible": true
-      }
-    ],
-    "security": {
-      "csp": null,
-      "assetProtocol": {
-        "enable": true,
-        "scope": ["**"]
-      }
-    }
+    "windows": [{ "title": "英雄时刻 · 对局集锦", "width": 800, "height": 590, "minWidth": 620, "minHeight": 400, "dragDropEnabled": false }],
+    "security": { "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; script-src 'self'; style-src 'self'" }
   },
-  "bundle": {
-    "active": true,
-    "targets": "nsis",
-    "icon": [
-      "icons/32x32.png",
-      "icons/128x128.png",
-      "icons/128x128@2x.png",
-      "icons/icon.icns",
-      "icons/icon.ico"
-    ]
-  }
+  "bundle": { "active": true, "targets": "nsis", "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"] }
 }

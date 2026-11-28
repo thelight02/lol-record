@@ -1,209 +1,125 @@
 const { invoke } = window.__TAURI__.core;
-const { listen } = window.__TAURI__.event;
+const $ = selector => document.querySelector(selector);
+const folder = $('#folder'), choose = $('#choose'), refresh = $('#refresh'), sessions = $('#sessions');
+const body = $('tbody'), table = $('table'), empty = $('#empty'), status = $('#status'), notice = $('#notice');
+const date = new Intl.DateTimeFormat('zh-CN', {year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+const blank = () => ({folder:null, accounts:[], account:null, rows:[], notice:null});
+let view = blank(), busy = false, loading = false, checking = false;
+let epoch = 0, pendingRefresh = false;
+const expanded = new Set();
 
-let lcuCredentials = null;
-
-// Check LCU connection state and details
-async function checkLcuStatus() {
-  try {
-    const status = await invoke("get_lcu_status");
-    const indicator = document.getElementById("lcu-indicator");
-    const lcuBadge = document.getElementById("lcu-badge");
-    const lcuStatusText = document.getElementById("lcu-status-text");
-    const adminNoticeBox = document.getElementById("admin-notice-box");
-    const profileBox = document.getElementById("summoner-profile-box");
-    const nameEl = document.getElementById("summoner-name");
-    const levelEl = document.getElementById("summoner-level");
-
-    if (status && status.connected) {
-      lcuCredentials = { port: status.port, token: status.token };
-      lcuStatusText.textContent = `已连接 (通信端口: ${status.port})`;
-
-      if (indicator) indicator.className = "card-icon-circle icon-success";
-      if (lcuBadge) {
-        lcuBadge.className = "badge badge-success";
-        lcuBadge.textContent = "已连接";
-      }
-      if (adminNoticeBox) adminNoticeBox.style.display = "none";
-
-      // Fetch Summoner Info
-      try {
-        const summoner = await invoke("request_lcu", {
-          method: "GET",
-          endpoint: "/lol-summoner/v1/current-summoner",
-        });
-        if (summoner && (summoner.displayName || summoner.gameName)) {
-          if (profileBox) profileBox.style.display = "flex";
-          if (nameEl) {
-            nameEl.textContent = summoner.gameName
-              ? `${summoner.gameName} #${summoner.tagLine || ""}`
-              : summoner.displayName;
-          }
-          if (levelEl) {
-            levelEl.textContent = `等级: Lv.${summoner.summonerLevel || 1}`;
-          }
-        }
-      } catch (e) {
-        // Pending summoner info
-      }
-    } else if (status && status.permission_denied) {
-      lcuCredentials = null;
-      lcuStatusText.textContent = "检测到英雄联盟运行中（缺少管理员权限）";
-
-      if (indicator) indicator.className = "card-icon-circle icon-warning";
-      if (lcuBadge) {
-        lcuBadge.className = "badge badge-warning";
-        lcuBadge.textContent = "需管理员权限";
-      }
-      if (adminNoticeBox) adminNoticeBox.style.display = "flex";
-      if (profileBox) profileBox.style.display = "none";
-    } else {
-      lcuCredentials = null;
-      lcuStatusText.textContent = "未检测到客户端运行";
-
-      if (indicator) indicator.className = "card-icon-circle icon-danger";
-      if (lcuBadge) {
-        lcuBadge.className = "badge badge-danger";
-        lcuBadge.textContent = "未连接";
-      }
-      if (adminNoticeBox) adminNoticeBox.style.display = "none";
-      if (profileBox) profileBox.style.display = "none";
+function lock(value) {
+  busy = value;
+  document.querySelectorAll('main button, #sessions').forEach(el => { el.disabled = value; });
+  if (!value && pendingRefresh) { pendingRefresh = false; void load(); }
+}
+function cell(tr, text, cls = '') {
+  const el = tr.insertCell(); el.textContent = text; el.className = cls; return el;
+}
+function button(label, onClick, description) {
+  const el = document.createElement('button'); el.textContent = label; el.onclick = onClick;
+  if (description) el.setAttribute('aria-label', `${label}：${description}`);
+  return el;
+}
+function accountLabel(a) { return `${a.label}${a.level ? ` · Lv.${a.level}` : ''}`; }
+function draw(next) {
+  if (next.account?.puuid !== view.account?.puuid || next.folder !== view.folder) expanded.clear();
+  view = next;
+  $('#account').textContent = view.accounts.length > 1 ? '已登录账号：' : view.account ? `当前账号：${accountLabel(view.account)}` : '未检测到登录账号';
+  sessions.replaceChildren(...view.accounts.map(a => new Option(accountLabel(a), a.puuid)));
+  sessions.value = view.account?.puuid ?? '';
+  sessions.hidden = view.accounts.length < 2;
+  folder.textContent = view.folder || '尚未选择录像文件夹'; folder.title = view.folder || '';
+  choose.textContent = view.folder ? '更换文件夹' : '选择文件夹';
+  notice.textContent = view.notice || ''; notice.hidden = !view.notice;
+  $('#count').textContent = view.account && view.folder ? `${view.rows.length} 段录像 · ${view.rows.filter(r => r.summary).length} 局已匹配` : '';
+  drawRows();
+}
+function drawRows() {
+  body.replaceChildren(); table.hidden = !view.rows.length; empty.hidden = !!view.rows.length;
+  empty.textContent = !view.folder ? '首次使用，请选择英雄时刻录像文件夹。' : !view.account ? '登录英雄联盟客户端后才能查看对局。' : '所选目录中没有该登录账号的录像。请选择英雄时刻根目录或该账号的 record 文件夹。';
+  for (const row of view.rows) {
+    const tr = body.insertRow(), first = cell(tr, date.format(row.start));
+    const name = document.createElement('small'); name.textContent = row.name; first.append(name);
+    const s = row.summary;
+    if (!s) { cell(tr,'未匹配到战绩','muted').colSpan = 5; continue; }
+    cell(tr,s.champion); cell(tr,s.win ? '胜' : '负',s.win ? 'win' : 'loss');
+    cell(tr,`${s.kills} / ${s.deaths} / ${s.assists}`);
+    cell(tr,`${Math.floor(s.duration/60)}:${String(s.duration%60).padStart(2,'0')}`);
+    const actions = cell(tr,'');
+    if (s.kills + s.assists) actions.append(button('导出集锦', () => runAction(row,'export'), row.name));
+    else actions.textContent = '无击杀助攻';
+    if (!row.outputs.length) continue;
+    const below = cell(body.insertRow(),'','exports'); below.colSpan = 6;
+    const details = document.createElement('details'), summary = document.createElement('summary');
+    summary.textContent = `已导出的集锦（${row.outputs.length}）`; details.append(summary); below.append(details);
+    details.open = expanded.has(row.path);
+    details.ontoggle = () => { if (details.isConnected) { if (details.open) expanded.add(row.path); else expanded.delete(row.path); } };
+    for (const output of [...row.outputs].reverse()) {
+      const line = document.createElement('div'), title = document.createElement('span');
+      line.className = 'output'; title.textContent = output; title.title = output;
+      line.append(title, button('打开', () => runAction(row,'open',output), output),
+        button('打开所在文件夹', () => runAction(row,'folder',output), output),
+        button('删除集锦', () => runAction(row,'delete',output), output));
+      details.append(line);
     }
-  } catch (err) {
-    console.error("LCU check error:", err);
   }
 }
 
-// Handle imported video file
-async function handleImportVideo(filePath) {
-  if (!filePath) return;
-  console.log("Importing video file:", filePath);
-
+async function runAction(row, action, name) {
+  if (busy || !view.account) return;
+  const context = epoch, args = {accountId:view.account.puuid, path:row.path};
+  lock(true);
+  status.textContent = action === 'export' ? `正在导出 ${row.name}…` : '正在处理集锦…';
   try {
-    // Open analysis window
-    await invoke("open_analysis_window", {
-      videoPath: filePath,
-      gameId: null,
-    });
-  } catch (err) {
-    alert("打开对局录像分析窗口失败: " + err);
-  }
+    if (action === 'export') {
+      const output = await invoke('export_highlight', args);
+      if (context !== epoch) return;
+      row.outputs = [...row.outputs.filter(n => n !== output), output];
+      expanded.add(row.path); drawRows(); status.textContent = `已导出：${output}`;
+    } else {
+      const ok = await invoke('manage_highlight', {...args, name, action});
+      if (context !== epoch) return;
+      if (action === 'delete' && ok) { row.outputs = row.outputs.filter(n => n !== name); drawRows(); }
+      status.textContent = !ok ? '已取消。' : action === 'delete' ? '集锦已删除，原录像已保留。' : action === 'folder' ? '已打开所在文件夹。' : '已交给默认播放器打开。';
+    }
+  } catch (e) { if (context === epoch) status.textContent = String(e); }
+  finally { lock(false); void checkSessions(); }
 }
 
-window.addEventListener("DOMContentLoaded", async () => {
-  // LCU Status Check
-  checkLcuStatus();
-  setInterval(checkLcuStatus, 3000);
-
-
-  // Admin Restart Button
-  const btnRestartAdmin = document.getElementById("btn-restart-admin");
-  if (btnRestartAdmin) {
-    btnRestartAdmin.addEventListener("click", async () => {
-      btnRestartAdmin.disabled = true;
-      btnRestartAdmin.textContent = "正在请求管理员权限...";
-      try {
-        await invoke("restart_as_admin");
-      } catch (err) {
-        alert("以管理员身份重启失败: " + err + "\n请手动退出程序后，右键点击本程序选择「以管理员身份运行」。");
-        btnRestartAdmin.disabled = false;
-        btnRestartAdmin.textContent = "🛡️ 以管理员身份重启";
-      }
-    });
-  }
-
-  // GitHub button
-  const btnGithub = document.getElementById("btn-github");
-  if (btnGithub) {
-    btnGithub.addEventListener("click", async () => {
-      try {
-        await invoke("open_path", {
-          path: "https://github.com/xiaovi2026/lol-record",
-        });
-      } catch (e) {
-        window.open("https://github.com/xiaovi2026/lol-record", "_blank");
-      }
-    });
-  }
-
-  // File Select Button
-  const btnSelectFile = document.getElementById("btn-select-file");
-  if (btnSelectFile) {
-    btnSelectFile.addEventListener("click", async () => {
-      try {
-        const selected = await invoke("select_video_file");
-        if (selected) {
-          await handleImportVideo(selected);
-        }
-      } catch (err) {
-        console.error("Failed to select video file:", err);
-      }
-    });
-  }
-
-  // Drag & Drop Area Setup
-  const dropzone = document.getElementById("dropzone");
-  const dropzoneOverlay = document.getElementById("dropzone-overlay");
-
-  if (dropzone) {
-    dropzone.addEventListener("dragenter", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (dropzoneOverlay) dropzoneOverlay.classList.add("active");
-    });
-
-    dropzone.addEventListener("dragover", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (dropzoneOverlay) dropzoneOverlay.classList.add("active");
-    });
-
-    dropzone.addEventListener("dragleave", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      // Only remove if leaving the dropzone entirely
-      if (e.target === dropzone || e.target === dropzoneOverlay) {
-        if (dropzoneOverlay) dropzoneOverlay.classList.remove("active");
-      }
-    });
-
-    dropzone.addEventListener("drop", async (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (dropzoneOverlay) dropzoneOverlay.classList.remove("active");
-
-      // HTML5 file drop
-      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-        const file = e.dataTransfer.files[0];
-        // In electron/tauri webview, File object often has .path property
-        const path = file.path;
-        if (path) {
-          await handleImportVideo(path);
-          return;
-        }
-      }
-    });
-  }
-
-  // Tauri native drag-drop event listener
+async function load(pick = false, accountId = view.account?.puuid ?? null) {
+  if (busy) return;
+  loading = true; lock(true); epoch++;
   try {
-    await listen("tauri://drag-drop", async (event) => {
-      if (dropzoneOverlay) dropzoneOverlay.classList.remove("active");
-      const paths = event.payload?.paths;
-      if (paths && paths.length > 0) {
-        const firstFile = paths[0];
-        await handleImportVideo(firstFile);
-      }
-    });
+    if (pick && !await invoke('choose_folder')) return; // Cancellation preserves the previous choice.
+    body.replaceChildren(); table.hidden = true; empty.hidden = true; $('#count').textContent = '';
+    status.textContent = '正在读取登录账号和录像…';
+    draw(await invoke('list_recordings', {accountId})); status.textContent = '';
+  } catch (e) { draw(blank()); status.textContent = String(e); }
+  finally { loading = false; lock(false); }
+}
 
-    await listen("tauri://drag-enter", () => {
-      if (dropzoneOverlay) dropzoneOverlay.classList.add("active");
-    });
-
-    await listen("tauri://drag-leave", () => {
-      if (dropzoneOverlay) dropzoneOverlay.classList.remove("active");
-    });
-  } catch (e) {
-    console.log("Native drag-drop listener not supported in this context, fallback to HTML5 drop.");
-  }
-});
+const signature = accounts => JSON.stringify(accounts.map(a => [a.puuid,a.label,a.level]));
+// Lightweight login check only; no recurring file scan or match-history request.
+// Clear old rows immediately upon detecting logout, even during a long export.
+async function checkSessions() {
+  if (loading || checking || document.hidden) return;
+  checking = true;
+  const context = epoch;
+  try {
+    const live = await invoke('logged_accounts').catch(() => []);
+    if (loading || context !== epoch || signature(live) === signature(view.accounts)) return;
+    const preferred = view.account?.puuid ?? null;
+    epoch++;
+    draw({...blank(), folder:view.folder, accounts:live, notice:'登录状态已变化，正在更新。'});
+    status.textContent = '';
+    if (busy) pendingRefresh = true; else await load(false,preferred);
+  } finally { checking = false; }
+}
+choose.onclick = () => load(true);
+refresh.onclick = () => load();
+sessions.onchange = () => load(false,sessions.value);
+window.addEventListener('focus', checkSessions);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) void checkSessions(); });
+setInterval(checkSessions, 5000);
+load();
